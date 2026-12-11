@@ -41,6 +41,10 @@ La aplicación requiere PostgreSQL mediante `DATABASE_URL`. Consulta [DATABASE_S
 - Ajustes de contraste de modo oscuro para botones y áreas.
 - Fechas objetivo de ANS de referencia por prioridad e historial de cambios.
 
+## Clasificación local de tickets
+
+En **Nuevo ticket**, Administrador y Soporte TI pueden elegir una empresa, escribir el asunto y la descripción, y pulsar **Sugerir clasificación**. La aplicación compara el texto con el historial de la empresa seleccionada. Con **Sin empresa asociada**, compara los tickets internos sin empresa. El clasificador necesita al menos 30 tickets con categoría, prioridad y área válidas en ese historial. **Aplicar sugerencia** rellena los campos para que el equipo los revise antes de guardar.
+
 ## ANS
 Objetivos de referencia configurados: Crítica 1 h respuesta / 4 h solución; Alta 4 h / 8 h; Media 8 h / 24 h; Baja 24 h / 48 h. Antes de usarlos como compromiso formal, confirma si son horas corridas o hábiles y establece horario de servicio, pausas y festivos.
 

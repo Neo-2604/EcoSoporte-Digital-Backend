@@ -310,3 +310,59 @@ body.dark .ns-list,body.dark .np-list,body.dark .table-scroll{scrollbar-color:rg
 .form-inline.uniform label small{font-weight:500;line-height:1.35}
 .form-inline.uniform>div:not(.span-all):last-child:has(>.btn){align-self:end}
 .id-chip.cat-code{font-size:11px;margin-left:0}
+
+/* Directorios y altas */
+.directory-heading h1 { margin: 0; }
+.directory-panel .panel-heading { align-items: center; }
+.directory-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+.directory-tools { display: flex; justify-content: flex-end; padding-top: 1rem; }
+.create-dialog {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 20px 70px #001f2966;
+}
+.create-dialog::backdrop { background: #062f38a6; }
+.create-dialog h2 { margin: 0 0 .5rem; }
+.create-dialog label { margin: .65rem 0; }
+body:has(.create-dialog[open]) { overflow: hidden; }
+
+/* Sugerencia local en el formulario de tickets */
+.ticket-suggestion {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--teal);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.ticket-suggestion-heading { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.ticket-suggestion-heading h2 { margin: 0 0 .25rem; }
+.ticket-suggestion p { margin: 0; color: var(--muted); font-size: .875rem; }
+.ticket-suggestion .suggest-message { margin-top: .75rem; }
+.suggest-result { margin-top: .75rem; border-top: 1px solid var(--line); }
+.suggest-result dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.suggest-result dt { color: var(--muted); font-size: .8125rem; }
+.suggest-result dd { margin: .25rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.suggest-result .suggest-reason { margin-bottom: .75rem; }
+.ticket-suggestion button:disabled { opacity: .65; cursor: wait; }
+
+@media (max-width: 760px) {
+  .page-heading.directory-heading { flex-direction: row; align-items: center; flex-wrap: wrap; gap: .75rem; }
+  .directory-heading .btn { margin-inline-start: auto; }
+  .create-dialog .form-panel { padding: 1.1rem 1.1rem 0; }
+  .create-dialog .form-actions {
+    position: sticky;
+    bottom: 0;
+    margin-inline: -1.1rem;
+    padding: .75rem 1.1rem;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+  }
+  .suggest-result dl { grid-template-columns: 1fr; gap: .5rem; }
+}

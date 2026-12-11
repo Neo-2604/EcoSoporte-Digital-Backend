@@ -15,7 +15,7 @@ from flask import Flask, render_template, request, redirect, url_for, session, f
 from werkzeug.security import generate_password_hash, check_password_hash
 import extras
 from database.init_db import DatabaseSetupError, initialize
-import payroll, catalog, analytics, integrations, mail_service, mobile_api
+import payroll, catalog, analytics, mail_service, mobile_api
 
 
 app = Flask(__name__)
@@ -472,6 +472,46 @@ def tickets():
 
     return render_template("tickets.html", tickets=rows, companies=companies_list)
 
+@app.post("/tickets/suggest")
+@roles_required("Administrador", "Soporte TI")
+def suggest_ticket():
+    title = request.form.get("title", "").strip()[:160]
+    description = request.form.get("description", "").strip()[:1500]
+    if not title and not description:
+        return jsonify(ready=False, reason="Escribe el asunto o la descripción."), 400
+
+    c = db()
+    raw_company = request.form.get("company_id", "").strip()
+    company_id = to_int(raw_company)
+    if raw_company and (company_id is None or not c.execute(
+        "SELECT 1 FROM companies WHERE id=%s", (company_id,)
+    ).fetchone()):
+        return jsonify(ready=False, reason="Selecciona una empresa válida."), 400
+
+    history = c.execute("""
+        SELECT id, title, left(description, 1500) AS description,
+               category, priority, area, created_at
+        FROM tickets
+        WHERE company_id IS NOT DISTINCT FROM %s
+          AND created_at >= CURRENT_TIMESTAMP - interval '730 days'
+          AND category = ANY(%s) AND priority = ANY(%s) AND area = ANY(%s)
+        ORDER BY id DESC
+        LIMIT 500
+    """, (company_id, CATEGORIES, PRIORITIES, AREAS)).fetchall()
+    result = analytics.suggest(history, title, description)
+    if not result["ready"]:
+        return jsonify(result)
+
+    return jsonify(
+        ready=True,
+        category=result["category"]["value"],
+        priority=result["priority"]["value"],
+        area=result["area"]["value"],
+        terms=result["terms"],
+        match_count=len(result["similar"]),
+    )
+
+
 @app.route("/tickets/new",methods=["GET","POST"])
 @login_required
 def ticket_new():
@@ -622,22 +662,38 @@ def edit_ticket(ticket_id):
     technicians = c.execute("SELECT id, name, area, tech_code FROM users WHERE active AND role='Técnico' ORDER BY name").fetchall() if staff else []
     return render_template("ticket_edit.html", ticket=ticket, companies=companies, technicians=technicians)
 
-@app.route("/companies",methods=["GET","POST"])
-@roles_required("Administrador","Soporte TI")
+@app.route("/companies", methods=["GET", "POST"])
+@roles_required("Administrador", "Soporte TI")
 def companies():
-    c=db()
-    if request.method=="POST":
-        name=request.form.get("name","").strip(); email=request.form.get("email","").strip().lower(); nit=request.form.get("nit","").strip() or None
-        if not name or not email: flash("Nombre y correo son obligatorios.","error")
-        elif nit and c.execute("SELECT id FROM companies WHERE nit=%s",(nit,)).fetchone(): flash("Ese NIT ya está registrado.","error")
+    c = db()
+    error = None
+    values = {}
+    if request.method == "POST":
+        fields = ("name", "nit", "email", "phone", "address", "city", "contact_name")
+        values = {field: request.form.get(field, "").strip() for field in fields}
+        values["email"] = values["email"].lower()
+        if not values["name"] or not values["email"]:
+            error = "Nombre y correo son obligatorios."
         else:
             try:
-                c.execute("INSERT INTO companies(name,nit,email,phone,address,city,contact_name) VALUES(%s,%s,%s,%s,%s,%s,%s)",(name,nit,email,request.form.get("phone"),request.form.get("address"),request.form.get("city"),request.form.get("contact_name")))
-                c.commit(); flash("Empresa registrada correctamente.","success")
-            except psycopg2.IntegrityError: c.rollback(); flash("No se pudo registrar la empresa. Revisa los datos.","error")
-        return redirect(url_for("companies"))
-    rows=c.execute("SELECT * FROM companies ORDER BY name").fetchall()
-    return render_template("companies.html",companies=rows)
+                c.execute("""
+                    INSERT INTO companies(name, nit, email, phone, address, city, contact_name)
+                    VALUES (%(name)s, NULLIF(%(nit)s, ''), %(email)s, %(phone)s,
+                            %(address)s, %(city)s, %(contact_name)s)
+                """, values)
+                c.commit()
+            except psycopg2.errors.UniqueViolation:
+                c.rollback()
+                error = "Ese NIT ya está registrado."
+            except psycopg2.IntegrityError:
+                c.rollback()
+                error = "No se pudo registrar la empresa. Revisa los datos."
+            else:
+                flash("Empresa registrada correctamente.", "success")
+                return redirect(url_for("companies"))
+    rows = c.execute("SELECT * FROM companies ORDER BY name").fetchall()
+    return render_template("companies.html", companies=rows, form_values=values, create_error=error)
+
 
 @app.route("/companies/<int:company_id>/edit", methods=["POST"])
 @roles_required("Administrador", "Soporte TI")
@@ -672,29 +728,61 @@ def edit_company(company_id):
             flash("No se pudo actualizar la empresa. Revisa los datos.", "error")
     return redirect(url_for("companies"))
 
-@app.route("/users",methods=["GET","POST"])
+@app.route("/users", methods=["GET", "POST"])
 @roles_required("Administrador")
 def users():
-    c=db()
-    if request.method=="POST":
-        name=request.form.get("name","").strip(); email=request.form.get("email","").strip().lower(); password=request.form.get("password","")
-        phone=request.form.get("phone","").strip()
-        role=request.form.get("role","Usuario"); area=request.form.get("area","Cliente")
-        raw_company=request.form.get("company_id") or None; company_id=to_int(raw_company)
-        if role not in ROLES: role="Usuario"
-        if role=="Usuario": area="Cliente"
-        if not name or not email or len(password)<10: flash("Completa nombre/correo y usa contraseña de mínimo 10 caracteres.","error")
-        elif c.execute("SELECT id FROM users WHERE email=%s",(email,)).fetchone(): flash("Ese correo ya está registrado.","error")
-        elif raw_company and (company_id is None or not c.execute("SELECT id FROM companies WHERE id=%s",(company_id,)).fetchone()):
-            flash("La empresa seleccionada no es válida.","error")
+    c = db()
+    error = None
+    values = {}
+    if request.method == "POST":
+        fields = ("name", "email", "phone", "position", "role", "area", "company_id")
+        values = {field: request.form.get(field, "").strip() for field in fields}
+        values["email"] = values["email"].lower()
+        password = request.form.get("password", "")
+        raw_company = values["company_id"]
+        company_id = to_int(raw_company)
+        if values["role"] not in ROLES:
+            values["role"] = "Usuario"
+        if values["role"] == "Usuario":
+            values["area"] = "Cliente"
+        elif values["area"] not in AREAS:
+            values["area"] = "Soporte TI"
+
+        if not values["name"] or not values["email"] or len(password) < 10:
+            error = "Completa nombre y correo. Usa una contraseña de al menos 10 caracteres."
+        elif raw_company and (company_id is None or not c.execute(
+            "SELECT 1 FROM companies WHERE id=%s", (company_id,)
+        ).fetchone()):
+            error = "La empresa seleccionada no es válida."
         else:
-            c.execute("INSERT INTO users(name,email,password_hash,role,area,company_id,phone) VALUES(%s,%s,%s,%s,%s,%s,%s)",(name,email,generate_password_hash(password),role,area,company_id,phone)); c.commit()
-            extras.assign_codes(c)  # ID legible para el personal (TEC-DG-01)
-            flash("Usuario creado correctamente.","success")
-        return redirect(url_for("users"))
-    rows=c.execute("SELECT u.id,u.tech_code,u.name,u.email,u.role,u.area,u.active,u.created_at,u.company_id,u.phone,u.position,co.name AS company_name FROM users u LEFT JOIN companies co ON co.id=u.company_id ORDER BY u.name").fetchall()
-    companies_list=c.execute("SELECT id,name FROM companies ORDER BY name").fetchall()
-    return render_template("users.html",users=rows,companies=companies_list)
+            try:
+                c.execute("""
+                    INSERT INTO users(name, email, password_hash, role, area, company_id, phone, position)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+                """, (values["name"], values["email"], generate_password_hash(password),
+                      values["role"], values["area"], company_id, values["phone"], values["position"]))
+                extras.assign_codes(c, commit=False)
+                c.commit()
+            except psycopg2.errors.UniqueViolation:
+                c.rollback()
+                error = "Ese correo ya está registrado."
+            except psycopg2.IntegrityError:
+                c.rollback()
+                error = "No se pudo registrar el usuario. Revisa los datos."
+            else:
+                flash("Usuario creado correctamente.", "success")
+                return redirect(url_for("users"))
+
+    rows = c.execute("""
+        SELECT u.id, u.tech_code, u.name, u.email, u.role, u.area, u.active, u.created_at,
+               u.company_id, u.phone, u.position, co.name AS company_name
+        FROM users u LEFT JOIN companies co ON co.id=u.company_id
+        ORDER BY u.name
+    """).fetchall()
+    companies_list = c.execute("SELECT id, name FROM companies ORDER BY name").fetchall()
+    return render_template("users.html", users=rows, companies=companies_list,
+                           form_values=values, create_error=error)
+
 
 @app.route("/users/<int:user_id>/edit",methods=["POST"])
 @roles_required("Administrador")
@@ -1511,7 +1599,6 @@ extras.setup(app, db, api_auth, roles_required, ticket_code)
 payroll.setup(app, db, roles_required)
 catalog.setup(app, db, roles_required)
 analytics.setup(app, db, roles_required)
-integrations.setup(app, db, roles_required)
 mobile_api.setup(app, db, api_auth)
 
 @app.errorhandler(psycopg2.Error)
