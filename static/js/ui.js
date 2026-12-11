@@ -78,3 +78,32 @@
   }
   poll();setInterval(()=>{if(document.visibilityState==='visible')poll()},8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')poll()});
 })();
+
+// Formularios de alta en un diálogo nativo para mantener el foco en el formulario.
+document.querySelectorAll("[data-dialog-open]").forEach((button) => {
+  const dialog = document.getElementById(button.dataset.dialogOpen);
+  button.addEventListener("click", () => dialog.showModal());
+  dialog.querySelector("[data-dialog-close]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => button.focus());
+  if (dialog.hasAttribute("data-reopen")) {
+    dialog.showModal();
+  }
+});
+
+document.querySelectorAll("[data-user-role-fields]").forEach((fields) => {
+  const role = fields.querySelector("[name=role]");
+  const area = fields.querySelector("[name=area]");
+
+  function syncArea() {
+    const isClient = role.value === "Usuario";
+    area.disabled = isClient;
+    if (isClient) {
+      area.value = "Cliente";
+    } else if (area.value === "Cliente") {
+      area.value = "Soporte TI";
+    }
+  }
+
+  role.addEventListener("change", syncArea);
+  syncArea();
+});
