@@ -12,6 +12,7 @@ Plataforma Flask con interfaces independientes para clientes, técnicos, Soporte
 py -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+$env:DATABASE_URL="postgresql://USUARIO:CLAVE@HOST:5432/BASE"
 $env:ADMIN_EMAIL="tu-correo-administrador@dominio.com"
 $env:ADMIN_PASSWORD="EscribeUnaClavePropiaDe12CaracteresOMas"
 $env:SECRET_KEY="cambia-esto-por-un-secreto-largo-y-aleatorio"
@@ -23,7 +24,7 @@ Abre `http://127.0.0.1:5000`.
 **Importante:** el primer administrador se crea únicamente si configuras `ADMIN_EMAIL` y `ADMIN_PASSWORD` (mínimo 12 caracteres) antes del primer arranque. No hay una contraseña de administrador fija en el código ni en la interfaz. Si ya se creó una base sin administrador, define las variables y reinicia; la aplicación creará la cuenta.
 
 ## Base de datos
-En el primer arranque, la aplicación crea `instance/ecosoporte.db`. Para esta plataforma nueva es una base de desarrollo independiente. No se conecta a una base anterior de Render ni modifica la información de otro proyecto. Haz copias de seguridad antes de experimentar con datos.
+La aplicación requiere PostgreSQL mediante `DATABASE_URL`. Consulta [DATABASE_SETUP.md](DATABASE_SETUP.md) para crear la base en Railway, ejecutar las migraciones y verificar la conexión.
 
 ## Funciones implementadas en esta versión
 - Registro de empresa + cuenta de cliente.
@@ -46,7 +47,7 @@ Objetivos de referencia configurados: Crítica 1 h respuesta / 4 h solución; Al
 ## Publicación en Render
 - Build Command: `pip install -r requirements.txt`
 - Start Command: `gunicorn app:app`
-- Variables de entorno: `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+- Variables de entorno: `DATABASE_URL`, `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
 - No uses SQLite en almacenamiento efímero para producción: configura almacenamiento persistente o, preferiblemente, una base de datos administrada y prueba una migración con copia de seguridad antes de cambiar la configuración.
 - El correo de soporte y los perfiles de redes sociales deben reemplazarse por los canales oficiales antes de publicar.
 - La página de políticas es una base informativa y requiere revisión legal antes de utilizarla como política contractual definitiva.
@@ -62,7 +63,7 @@ CSRF con Flask-WTF, recuperación verificada de contraseña, auditoría ampliada
 - El selector de técnico tiene ancho controlado y truncamiento visual para conservar el diseño.
 - Las tarjetas de estado del panel principal son enlaces a la lista de tickets filtrada por estado; “Resueltos” incluye también los cerrados.
 
-Al actualizar una instalación local, conserva `instance/ecosoporte.db` y el entorno `.venv`; reemplaza únicamente los archivos de la aplicación que contiene este ZIP.
+Al actualizar una instalación local, conserva tu base PostgreSQL y el entorno `.venv`. Ejecuta `python -m database.init_db` con la URL de esa base.
 
 ## Módulo de seguridad y privacidad entre empresas
 
@@ -76,12 +77,12 @@ Desde la raíz del proyecto, con las dependencias instaladas, ejecutar:
 python -m unittest discover -s tests -v
 ```
 
-Las pruebas crean una base de datos temporal separada y comprueban que un cliente no vea tickets ni técnicos de otra empresa. No modifican `instance/ecosoporte.db`.
+Para las pruebas de integración, configura `TEST_DATABASE_URL` con una base PostgreSQL desechable que incluya `test` en su nombre. Las pruebas reinician el esquema de esa base y comprueban el aislamiento entre empresas.
 
 ### Antes de desplegar en Render
 
 1. Haz copia de seguridad de la base de datos de producción.
 2. Publica los cambios en una rama y prueba primero en un servicio de staging, si está disponible.
 3. Comprueba con dos empresas de prueba que no se puede acceder a tickets ajenos modificando la URL.
-4. No subas `instance/ecosoporte.db`, contraseñas ni claves secretas al repositorio.
-5. Configura `SECRET_KEY` como variable secreta en Render y verifica que la ruta de la base de datos tenga persistencia adecuada. El disco del sistema de archivos de un servicio web de Render puede ser efímero si no se configura almacenamiento persistente.
+4. Excluye respaldos, variables de entorno y claves secretas del repositorio.
+5. Configura `SECRET_KEY` como variable secreta en Render y verifica que `DATABASE_URL` apunte a tu servicio PostgreSQL.

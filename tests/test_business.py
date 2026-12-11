@@ -83,9 +83,11 @@ class PayrollTests(BusinessBase):
         self.client.post("/nomina/configuracion/masivo/autorizar")
         self.assertEqual(len(self.sql("SELECT id FROM payroll_salaries WHERE status='Aprobado'")), n)
         self.assertEqual(len(self.sql("SELECT id FROM payroll_params WHERE status='Aprobado'")), 1)
-        self.client.post("/nomina/generar", data=dict(periodo="2026-10"))
+        # La vinculación masiva fija la vigencia al primer día del mes actual.
+        period = self.sql("SELECT LEFT(MIN(effective_from), 7) AS period FROM payroll_salaries")[0]["period"]
+        self.client.post("/nomina/generar", data=dict(periodo=period))
         self.assertEqual(len(self.sql("SELECT id FROM payroll_settlements")), n)
-        r = self.client.get("/nomina/exportar.xlsx?periodo=2026-10")
+        r = self.client.get(f"/nomina/exportar.xlsx?periodo={period}")
         self.assertEqual(r.status_code, 200); self.assertIn("spreadsheet", r.mimetype)
         self.login(4)
         self.assertEqual(self.client.post("/nomina/configuracion/masivo/autorizar").status_code, 403)
@@ -396,7 +398,9 @@ class AnalyticsTests(BusinessBase):
         self.login(None); self.assertEqual(self.client.get("/estadisticas").status_code, 302)
 
     def test_insufficient_data_is_declared_not_simulated(self):
-        self.add("Impresora no imprime")
+        from datetime import datetime, timezone
+
+        self.add("Impresora no imprime", created=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
         self.login(1); html = self.client.get("/estadisticas?titulo=impresora").get_data(as_text=True)
         self.assertEqual(html.count("Datos insuficientes"), 3)  # ANS histórico, carga y sugerencia
         self.assertIn("Faltan datos", html); self.assertNotIn(">Activa<", html)
