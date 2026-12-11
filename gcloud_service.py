@@ -189,12 +189,6 @@ def _check_http(r):
     # Registrar únicamente información técnica segura.
     # No registrar el cuerpo de la respuesta, el token ni el prompt.
     status = r.status_code
-    request_id = (
-        (getattr(r, "headers", None) or {}).get("x-request-id")
-        or (getattr(r, "headers", None) or {}).get("x-goog-request-id")
-        or "no-disponible"
-    )
-
     try:
         error_data = r.json().get("error", {})
         google_status = str(error_data.get("status", "UNKNOWN"))
@@ -219,15 +213,7 @@ def _check_http(r):
     else:
         reason = "OTHER"
 
-    detail = re.sub(r"[^A-Za-z0-9 .,:_/-]", " ", google_message)[:200]
-    print(
-        "[Vertex AI] "
-        f"http_status={status} "
-        f"google_status={google_status} "
-        f"reason={reason} "
-        f"request_id={request_id} "
-        f"detail={detail!r}"
-    )
+    print(f"[Vertex AI] http_status={status} reason={reason}")
 
     code, msg = _STATUS_MESSAGES.get(
         status,
