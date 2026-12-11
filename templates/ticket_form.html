@@ -2,14 +2,15 @@
 {% block title %}Crear ticket | EcoSoporte{% endblock %}
 {% block content %}
 {% set staff = current_user.role in ['Administrador', 'Soporte TI'] %}
-<main class="content narrow">
+<main class="content{{ " narrow" if not staff }}">
   <div class="page-heading">
     <div>
       <h1>Crear ticket de soporte</h1>
       <p>Describe qué sucede y a quién afecta.</p>
     </div>
   </div>
-  <form class="panel form-panel ticket-create-form" method="post">
+  <form class="{{ 'ticket-create-layout' if staff else 'panel form-panel' }}" method="post">
+    {% if staff %}<div class="panel form-panel ticket-create-fields"><h2>Datos de la solicitud</h2>{% endif %}
     <label>Asunto de la solicitud <input name="title" required maxlength="160" placeholder="Ej. Equipo no inicia"></label>
     <label>Descripción <textarea name="description" rows="5" required></textarea></label>
     {% if staff %}
@@ -20,13 +21,15 @@
         {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
       </select>
     </label>
+    </div>
+    <aside class="ticket-create-aside">
     <section class="ticket-suggestion" data-suggestion-url="{{ url_for('suggest_ticket') }}" aria-labelledby="suggest-title">
       <div class="ticket-suggestion-heading">
         <div>
           <h2 id="suggest-title">Clasificación asistida por IA</h2>
-          <p>Compara la solicitud con tickets anteriores de la empresa seleccionada.</p>
+          <p>Compara la solicitud con el historial de la empresa seleccionada. Si dejas el campo vacío, usa los tickets sin empresa.</p>
         </div>
-        <button class="btn btn-light" type="button" data-suggest>Sugerir clasificación</button>
+        <button class="btn btn-small" type="button" data-suggest>Sugerir clasificación</button>
       </div>
       <p class="suggest-message" role="status" data-suggest-message hidden></p>
       <div class="suggest-result" data-suggest-result hidden>
@@ -39,6 +42,10 @@
         <button class="btn btn-small" type="button" data-suggest-apply>Aplicar sugerencia</button>
       </div>
     </section>
+    </aside>
+    {% endif %}
+    {% if staff %}<section class="panel form-panel ticket-create-class">
+      <h2>Clasificación</h2>
     {% endif %}
     <div class="form-grid">
       {% if current_user.role != 'Usuario' %}
@@ -69,6 +76,7 @@
       <button class="btn" type="submit">Crear solicitud</button>
     </div>
     <p class="hint">ANS de respuesta y solución. Crítica 1 h / 4 h, Alta 4 h / 8 h, Media 8 h / 24 h, Baja 24 h / 48 h.</p>
+    {% if staff %}</section>{% endif %}
   </form>
 </main>
 {% if staff %}<script defer src="{{ url_for('static', filename='js/ticket-suggestion.js') }}"></script>{% endif %}

@@ -1,1 +1,88 @@
-{% extends "base.html" %}{% block title %}Tickets | EcoSoporte{% endblock %}{% block content %}<main class="content"><div class="page-heading"><div><span class="eyebrow">MESA DE SERVICIO</span><h1>{% if current_user['role']=='Usuario' %}Mis tickets{% else %}Tickets de soporte{% endif %}</h1><p>{% if current_user['role']=='Usuario' %}Consulta las solicitudes registradas para tu empresa y su estado actual.{% elif current_user['role']=='Técnico' %}Consulta los tickets asignados a tu cuenta.{% else %}Busca, filtra y da seguimiento a las solicitudes de soporte.{% endif %}</p></div></div><form class="filter-bar" method="get"><input name="q" value="{{ request.args.get('q','') }}" placeholder="Buscar por título o código (TCK-…)"><select name="status"><option value="">Todos los estados</option><option value="finalizados" {{ 'selected' if request.args.get('status')=='finalizados' else '' }}>Resueltos y cerrados</option>{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if request.args.get('status')==s else '' }}>{{ s }}</option>{% endfor %}</select><select name="priority"><option value="">Todas las prioridades</option>{% for p in priorities %}<option value="{{ p }}" {{ 'selected' if request.args.get('priority')==p else '' }}>{{ p }}</option>{% endfor %}</select>{% if current_user['role']!='Usuario' %}<select name="category"><option value="">Todas las categorías</option>{% for c in categories %}<option value="{{ c }}" {{ 'selected' if request.args.get('category')==c else '' }}>{{ c }}</option>{% endfor %}</select><select name="area"><option value="">Todas las áreas</option>{% for a in areas %}<option value="{{ a }}" {{ 'selected' if request.args.get('area')==a else '' }}>{{ a }}</option>{% endfor %}</select>{% endif %}{% if current_user['role'] in ['Administrador','Soporte TI'] %}<select name="company_id"><option value="">Todas las empresas</option>{% for co in companies %}<option value="{{ co['id'] }}" {{ 'selected' if request.args.get('company_id')==co['id']|string else '' }}>{{ co['name'] }}</option>{% endfor %}</select>{% endif %}<button class="btn">Filtrar</button><a class="btn btn-light" href="{{ url_for('tickets') }}">Limpiar</a></form><section class="panel"><div class="table-scroll"><table><thead><tr><th>ID</th><th>Solicitud</th>{% if current_user['role']!='Usuario' %}<th>Solicitante</th><th>Empresa</th>{% endif %}<th>Área</th>{% if current_user['role']!='Usuario' %}<th>Categoría</th>{% endif %}<th>Prioridad</th><th>Estado</th><th></th></tr></thead><tbody>{% set ns = namespace(y=None) %}{% for t in tickets %}{% set y = (t|tcode).split('-')[1] %}{% if y != ns.y %}<tr class="year-row"><td colspan="9" style="background:rgba(0,168,143,.10);font-weight:800;padding:10px 14px">Año {{ y }}</td></tr>{% set ns.y = y %}{% endif %}<tr><td>{{ t|tcode }}</td><td><b>{{ t['title'] }}</b><small>{{ t['created_at'] }}</small></td>{% if current_user['role']!='Usuario' %}<td>{{ t['creator'] }}</td><td>{{ t['company'] or '—' }}</td>{% endif %}<td>{{ t['area'] }}</td>{% if current_user['role']!='Usuario' %}<td>{{ t['category'] }}</td>{% endif %}<td><span class="priority {{ t['priority']|lower }}">{{ t['priority'] }}</span></td><td><span class="status">{{ t['status'] }}</span></td><td><a class="text-link" href="{{ url_for('ticket_detail',ticket_id=t['id']) }}">Ver detalle</a></td></tr>{% else %}<tr><td colspan="9"><div class="empty"><h3>No hay tickets para mostrar</h3><p>Prueba con otro filtro o crea una nueva solicitud.</p></div></td></tr>{% endfor %}</tbody></table></div></section></main>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Tickets | EcoSoporte{% endblock %}
+{% block content %}
+{% set role = current_user.role %}
+{% set args = request.args %}
+{% set staff = role in ['Administrador', 'Soporte TI'] %}
+<main class="content">
+  <div class="page-heading">
+    <div>
+      <h1>{{ 'Mis tickets' if role == 'Usuario' else 'Tickets de soporte' }}</h1>
+      <p>{{ 'Solicitudes registradas para tu empresa.' if role == 'Usuario' else 'Solicitudes asignadas a tu cuenta.' if role == 'Técnico' else 'Revisa y da seguimiento a las solicitudes de soporte.' }}</p>
+    </div>
+  </div>
+  <section class="panel ticket-filter-panel" aria-label="Filtros de tickets">
+    <form class="filter-bar" action="{{ url_for('tickets') }}" method="get">
+      <input type="search" name="q" value="{{ args.get('q', '') }}" placeholder="Buscar por asunto o código" aria-label="Buscar por asunto o código">
+      <select name="status" aria-label="Estado">
+        <option value="">Todos los estados</option>
+        <option value="finalizados" {{ 'selected' if args.get('status') == 'finalizados' }}>Resueltos y cerrados</option>
+        {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if args.get('status') == s }}>{{ s }}</option>{% endfor %}
+      </select>
+      <select name="priority" aria-label="Prioridad">
+        <option value="">Todas las prioridades</option>
+        {% for p in priorities %}<option value="{{ p }}" {{ 'selected' if args.get('priority') == p }}>{{ p }}</option>{% endfor %}
+      </select>
+      {% if role != 'Usuario' %}
+      <select name="category" aria-label="Categoría">
+        <option value="">Todas las categorías</option>
+        {% for c in categories %}<option value="{{ c }}" {{ 'selected' if args.get('category') == c }}>{{ c }}</option>{% endfor %}
+      </select>
+      <select name="area" aria-label="Área">
+        <option value="">Todas las áreas</option>
+        {% for a in areas %}<option value="{{ a }}" {{ 'selected' if args.get('area') == a }}>{{ a }}</option>{% endfor %}
+      </select>
+      {% endif %}
+      {% if staff %}
+      <select name="company_id" aria-label="Empresa">
+        <option value="">Todas las empresas</option>
+        {% for co in companies %}<option value="{{ co.id }}" {{ 'selected' if args.get('company_id') == co.id|string }}>{{ co.name }}</option>{% endfor %}
+      </select>
+      {% endif %}
+      <button class="btn" type="submit">Filtrar</button>
+      <a class="btn btn-light" href="{{ url_for('tickets') }}">Limpiar</a>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading"><h2>Solicitudes</h2><span class="muted">{{ tickets|length }} {{ 'ticket' if tickets|length == 1 else 'tickets' }}</span></div>
+    {% if tickets %}
+    <div class="table-scroll">
+      <table class="queue-table table-stack">
+        <thead>
+          <tr><th>Código</th><th>Solicitud</th>{% if role != 'Usuario' %}<th>Solicitante</th><th>Empresa</th>{% endif %}<th>Área</th>{% if role != 'Usuario' %}<th>Categoría</th>{% endif %}<th>Prioridad</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+        {% set groups = namespace(year=None) %}
+        {% for t in tickets %}
+          {% set code = t|tcode %}
+          {% set year = code.split('-')[1] %}
+          {% if year != groups.year %}
+          <tr class="year-row"><td colspan="{{ 8 if role != 'Usuario' else 5 }}">Año {{ year }}</td></tr>
+          {% set groups.year = year %}
+          {% endif %}
+          <tr>
+            <td data-label="Código"><span class="cell ticket-code">{{ code }}</span></td>
+            <td data-label="Solicitud"><span class="cell">
+              <a class="text-link" href="{{ url_for('ticket_detail', ticket_id=t.id) }}"><b>{{ t.title }}</b></a>
+              <small>{{ t.created_at }}</small>
+            </span></td>
+            {% if role != 'Usuario' %}
+            <td data-label="Solicitante"><span class="cell">{{ t.creator }}</span></td>
+            <td data-label="Empresa"><span class="cell">{{ t.company or '—' }}</span></td>
+            {% endif %}
+            <td data-label="Área"><span class="cell">{{ t.area }}</span></td>
+            {% if role != 'Usuario' %}<td data-label="Categoría"><span class="cell">{{ t.category }}</span></td>{% endif %}
+            <td data-label="Prioridad"><span class="cell"><span class="priority {{ t.priority|lower }}">{{ t.priority }}</span></span></td>
+            <td data-label="Estado"><span class="cell"><span class="status status-{{ t.status|lower|replace(' ', '-') }}">{{ t.status }}</span></span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty"><h3>No hay tickets para mostrar</h3><p>Prueba con otro filtro o crea una nueva solicitud.</p></div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

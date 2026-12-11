@@ -13,7 +13,7 @@
       <span class="muted">{{ companies|length }} {{ 'empresa' if companies|length == 1 else 'empresas' }}</span>
     </div>
     <div class="table-scroll">
-      <table>
+      <table class="directory-table">
         <thead><tr><th>Empresa</th><th>Contacto</th><th>Correo</th><th>Teléfono</th><th>Ubicación</th><th>Acción</th></tr></thead>
         <tbody>
         {% for c in companies %}
