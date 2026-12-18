@@ -39,6 +39,7 @@
     <div class="workspace-nav-group">
       <p>{{ 'Operación' if is_staff else 'Mesa de ayuda' }}</p>
       {{ nav_item(url_for('dashboard'), 'dashboard', 'Panel', ep == 'dashboard') }}
+
       {{ nav_item(url_for('tickets'), 'ticket', 'Tickets', ep in ['tickets', 'ticket_detail', 'ticket_new', 'ticket_edit']) }}
       {% if is_staff %}
         {{ nav_item(url_for('analytics.index'), 'chart', 'Estadísticas', ep in ['analytics.index', 'analytics.export_all']) }}
