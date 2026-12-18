@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}EcoIA · EcoSoporte Digital{% endblock %}
+{% block content %}
+<style>
+.eco{width:min(92%,780px);margin:clamp(20px,5vw,64px) auto;color:var(--ink)}
+.eco h1{margin:0;font-size:32px;letter-spacing:-1px}
+.eco header,.eco form,.eco nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.eco header{justify-content:space-between}
+.eco article{margin:20px 0;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:clamp(14px,3vw,28px)}
+.eco #dialog{max-height:45vh;overflow:auto;overflow-wrap:anywhere}
+.eco p{white-space:pre-wrap;margin:4px 0 18px}
+.eco .ask{background:#07685e;color:white;max-width:90%;width:fit-content;margin-left:auto;border-radius:16px 16px 3px 16px;padding:10px 15px}
+.eco nav button,.eco #dialog a{display:block;padding:9px 13px;border-radius:12px;background:var(--bg);color:inherit;border:1px solid var(--line);font-size:14px}
+.eco #dialog a{margin-bottom:8px;border-left:4px solid var(--teal)}
+.eco nav button:hover,.eco #dialog a:hover{border-color:var(--teal)}
+.eco form{margin:20px 0 8px}
+.eco input{flex:1 1 220px;min-width:0;padding:13px;border-radius:12px;background:var(--bg);color:inherit;border:1px solid var(--line)}
+</style>
+<main class="eco">
+<header><h1>Eco<span style="color:var(--teal)">IA</span></h1>
+<a class="btn btn-outline" href="{{ url_for('ticket_new') }}">Crear ticket ↗</a></header>
+<article>
+<div id="dialog" role="log" aria-live="polite">
+<strong>¿En qué te puedo ayudar?</strong>
+<p>Consulta tus últimos tickets, escribe un código TCK o describe un problema técnico.</p>
+</div>
+<nav aria-label="Preguntas rápidas"><button>Mis tickets</button><button>Mi equipo va lento</button><button>No tengo internet</button></nav>
+<form id="ecoForm" action="{{ url_for('ecoia_query') }}" method="post">
+<input aria-label="Pregunta a EcoIA" placeholder="Escribe tu consulta…" maxlength="1200" required autocomplete="off">
+<button class="btn">Enviar ↑</button></form>
+<small>Las consultas técnicas se envían a Ollama por separado. Evita incluir contraseñas o datos personales.</small>
+</article></main>
+<script defer src="{{ url_for('static',filename='js/ecoia.js') }}"></script>
+{% endblock %}
