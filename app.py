@@ -1595,6 +1595,8 @@ def api_assignments_update():
 # ===== API REST /api/v1 (fin) =====
 
 # Módulos adicionales: actividad en vivo, chatbot, soporte remoto SSH y descarga de la app
+import ecoia
+ecoia.setup(app, lambda: db(), login_required, ticket_code)
 extras.setup(app, db, api_auth, roles_required, ticket_code)
 payroll.setup(app, db, roles_required)
 catalog.setup(app, db, roles_required)
