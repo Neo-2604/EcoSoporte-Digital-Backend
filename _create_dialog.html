@@ -1,0 +1,14 @@
+{% macro create_dialog(id, heading, action, submit_label, error) %}
+<dialog id="{{ id }}" class="create-dialog" aria-labelledby="{{ id }}-title"
+        {% if error %}data-reopen{% endif %}>
+  <form class="form-panel" method="post" action="{{ action }}">
+    <h2 id="{{ id }}-title">{{ heading }}</h2>
+    {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+    {{ caller() }}
+    <div class="form-actions">
+      <button class="btn btn-light" type="button" data-dialog-close>Cancelar</button>
+      <button class="btn" type="submit">{{ submit_label }}</button>
+    </div>
+  </form>
+</dialog>
+{% endmacro %}
