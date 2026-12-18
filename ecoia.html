@@ -1,38 +1,67 @@
 {% extends "base.html" %}
-{% block title %}EcoIA · EcoSoporte Digital{% endblock %}
+{% block title %}EcoIA | EcoSoporte{% endblock %}
 {% block content %}
 <style>
-.eco{width:min(92%,780px);margin:clamp(20px,5vw,64px) auto;color:var(--ink)}
-.eco h1{margin:0;font-size:32px;letter-spacing:-1px}
-.eco header,.eco form,.eco nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.eco header{justify-content:space-between}
-.eco article{margin:20px 0;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:clamp(14px,3vw,28px)}
-.eco #dialog{max-height:45vh;overflow:auto;overflow-wrap:anywhere}
-.eco p{white-space:pre-wrap;margin:4px 0 18px}
-.eco .ask{background:#07685e;color:white;max-width:90%;width:fit-content;margin-left:auto;border-radius:16px 16px 3px 16px;padding:10px 15px}
-.eco nav button,.eco #dialog a{display:block;padding:9px 13px;border-radius:12px;background:var(--bg);color:inherit;border:1px solid var(--line);font-size:14px}
-.eco #dialog a{margin-bottom:8px;border-left:4px solid var(--teal)}
-.eco nav button:hover,.eco #dialog a:hover{border-color:var(--teal)}
-.eco form{margin:20px 0 8px}
-.eco input{flex:1 1 220px;min-width:0;padding:13px;border-radius:12px;background:var(--bg);color:inherit;border:1px solid var(--line)}
-.eco small{color:var(--muted)}
-.eco :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-.eco nav{margin-top:12px}
-@media(max-width:480px){.eco form button{width:100%}.eco nav{gap:6px}.eco nav button{padding:9px}}
+  .eco .panel-heading { flex-wrap: wrap; gap: .65rem; }
+  .eco .quick-actions button { justify-content: flex-start; text-align: left; font-size: .875rem; }
+  .eco .quick-actions svg { width: 17px; height: 17px; flex: none; color: var(--teal); }
+  .eco #dialog { max-height: 45vh; overflow-y: auto; overflow-wrap: anywhere; font-size: .9rem; }
+  .eco .message { margin: 0 0 1rem; width: fit-content; max-width: 96%; padding: .8rem 1rem;
+    border-radius: var(--radius); background: var(--field); border: 1px solid var(--line); }
+  .eco .message b { display: block; font-size: .8rem; color: var(--teal); margin-bottom: .25rem; }
+  .eco .message p { margin: 0; white-space: pre-wrap; }
+  .eco .ask { margin-left: auto; background: var(--selection); border-color: var(--line-accent); }
+  .eco .result { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center;
+    padding: .75rem; border: 1px solid var(--line); border-radius: 9px; margin-bottom: .65rem; }
+  .eco .result:hover { background: var(--field); border-color: var(--line-accent); }
+  .eco .ticket-code { margin-right: auto; }
+  .eco #ecoForm { display: flex; align-items: stretch; gap: .6rem; border-top: 1px solid var(--line);
+    padding: 1rem 0 0; margin: .5rem 0; }
+  .eco #ecoForm input { flex: 1; min-width: 0; font-size: 1rem; }
+  .eco small { color: var(--muted); font-size: .78rem; }
+  .eco button:disabled { cursor: wait; opacity: .65; }
+  .eco :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  @media (max-width: 480px) {
+    .eco #ecoForm { flex-direction: column; }
+    .eco #ecoForm input { flex: auto; }
+    .eco .ticket-code { width: 100%; }
+  }
 </style>
-<main class="eco">
-<header><h1>Eco<span style="color:var(--teal)">IA</span></h1>
-<a class="btn btn-light" href="{{ url_for('tickets') }}">Ver tickets</a></header>
-<article>
-<div id="dialog" role="log" aria-live="polite">
-<strong>¿En qué te puedo ayudar?</strong>
-<p>Consulta tus últimos tickets, escribe un código TCK o describe un problema técnico.</p>
-</div>
-<nav aria-label="Preguntas rápidas"><button>Mis tickets</button><button>Mi equipo va lento</button><button>No tengo internet</button></nav>
-<form id="ecoForm" action="{{ url_for('ecoia_query') }}" method="post">
-<input aria-label="Pregunta a EcoIA" placeholder="Escribe tu consulta…" maxlength="1200" required autocomplete="off">
-<button class="btn">Enviar</button></form>
-<small>Las consultas técnicas se envían a Ollama por separado. Evita incluir contraseñas o datos personales.</small>
-</article></main>
+<main class="content eco">
+  <div class="page-heading">
+    <div>
+      <h1>EcoIA</h1>
+      <p>Consulta el estado de tus tickets o pide ayuda con un problema técnico.</p>
+    </div>
+  </div>
+  <div class="dashboard-layout">
+    <section class="panel" aria-labelledby="ecoTitle">
+      <div class="panel-heading">
+        <h2 id="ecoTitle">Conversación</h2>
+        <a class="btn btn-small btn-light" href="{{ url_for('tickets') }}">Ver tickets</a>
+      </div>
+      <div id="dialog" role="log" aria-label="Mensajes de EcoIA" aria-live="polite" tabindex="0">
+        <div class="message">
+          <b>EcoIA</b>
+          <p>Hola, {{ current_user.name.split()[0] }}. ¿En qué te puedo ayudar?</p>
+        </div>
+      </div>
+      <form id="ecoForm" class="form-panel" action="{{ url_for('ecoia_query') }}" method="post">
+        <input aria-label="Pregunta a EcoIA" placeholder="Escribe tu consulta…" maxlength="1200" required autocomplete="off">
+        <button class="btn" type="submit">Enviar</button>
+      </form>
+      <small>Las preguntas técnicas se envían a Ollama. Evita compartir contraseñas y datos personales.</small>
+    </section>
+    <aside class="panel" aria-labelledby="ecoQuick">
+      <h2 id="ecoQuick">Acciones rápidas</h2>
+      <div class="quick-actions">
+        <button class="btn btn-light" type="button" data-query="Mis tickets">{{ ic('ticket') }}Mis tickets</button>
+        <button class="btn btn-light" type="button" data-find>{{ ic('search') }}Buscar por código</button>
+        <button class="btn btn-light" type="button" data-query="Mi equipo va lento">{{ ic('remote') }}Mi equipo va lento</button>
+        <button class="btn btn-light" type="button" data-query="No tengo internet">{{ ic('live') }}No tengo internet</button>
+      </div>
+    </aside>
+  </div>
+</main>
 <script defer src="{{ url_for('static',filename='js/ecoia.js') }}"></script>
 {% endblock %}
