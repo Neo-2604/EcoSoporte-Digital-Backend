@@ -18,22 +18,49 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){set(false);btn.focus()}});
 })();
 
-// Menú superior: desplegables y panel lateral en celular
-(function(){
-  const nav=document.getElementById('topnav');if(!nav)return;
-  const toggle=document.getElementById('menuToggle'),close=document.getElementById('menuClose'),scrim=document.getElementById('navScrim');
-  const groups=[].slice.call(nav.querySelectorAll('.nav-group'));
-  const closeGroups=except=>groups.forEach(g=>{if(g!==except){g.classList.remove('open');g.querySelector('.nav-trigger').setAttribute('aria-expanded','false')}});
-  groups.forEach(g=>{
-    const b=g.querySelector('.nav-trigger');
-    b.addEventListener('click',e=>{e.stopPropagation();const o=!g.classList.contains('open');closeGroups(g);g.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false')});
+// Navegación lateral desplegable en pantallas estrechas.
+(() => {
+  const sidebar = document.getElementById("topnav");
+  if (!sidebar) return;
+  const toggle = document.getElementById("menuToggle");
+  const close = document.getElementById("menuClose");
+  const scrim = document.getElementById("navScrim");
+  const narrow = window.matchMedia("(max-width: 960px)");
+
+  function setOpen(open, restoreFocus = false) {
+    const visible = open && narrow.matches;
+    sidebar.classList.toggle("open", visible);
+    sidebar.inert = narrow.matches && !visible;
+    toggle.setAttribute("aria-expanded", String(visible));
+    scrim.hidden = !visible;
+    document.body.classList.toggle("workspace-menu-open", visible);
+    if (visible) close.focus();
+    if (restoreFocus) toggle.focus();
+  }
+
+  toggle.addEventListener("click", () => setOpen(true));
+  close.addEventListener("click", () => setOpen(false, true));
+  scrim.addEventListener("click", () => setOpen(false, true));
+  narrow.addEventListener("change", () => setOpen(false));
+  document.addEventListener("keydown", (event) => {
+    if (!sidebar.classList.contains("open")) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false, true);
+    } else if (event.key === "Tab") {
+      const items = sidebar.querySelectorAll("a[href], button");
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
   });
-  document.addEventListener('click',e=>{if(!e.target.closest('.nav-group'))closeGroups()});
-  const setDrawer=o=>{nav.classList.toggle('open',o);scrim.hidden=!o;toggle&&toggle.setAttribute('aria-expanded',o?'true':'false');document.body.style.overflow=o?'hidden':''};
-  toggle&&toggle.addEventListener('click',()=>setDrawer(true));
-  close&&close.addEventListener('click',()=>setDrawer(false));
-  scrim&&scrim.addEventListener('click',()=>setDrawer(false));
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeGroups();setDrawer(false)}});
+  setOpen(false);
 })();
 
 // Notificaciones: campana, avisos emergentes y avisos del navegador (conexiones, tickets nuevos y asignaciones)

@@ -1,1 +1,42 @@
-document.addEventListener('DOMContentLoaded',()=>{const sidebar=document.getElementById('sidebar');const menu=document.getElementById('menuToggle');if(menu&&sidebar)menu.addEventListener('click',()=>sidebar.classList.toggle('open'));const pubToggle=document.getElementById('publicMenuToggle');if(pubToggle){const nav=document.querySelector('.public-header nav');pubToggle.addEventListener('click',()=>nav.classList.toggle('open'))}document.querySelectorAll('[data-toggle-password]').forEach(b=>b.addEventListener('click',()=>{const i=document.getElementById(b.dataset.togglePassword);if(i)i.type=i.type==='password'?'text':'password'}));const theme=document.getElementById('themeToggle');if(theme){if(localStorage.getItem('ecosoporte-theme')==='dark')document.body.classList.add('dark');theme.addEventListener('click',()=>{document.body.classList.toggle('dark');localStorage.setItem('ecosoporte-theme',document.body.classList.contains('dark')?'dark':'light')})}document.querySelectorAll('.flash').forEach(el=>setTimeout(()=>el.remove(),6500))});
+document.addEventListener("DOMContentLoaded", () => {
+  const publicToggle = document.getElementById("publicMenuToggle");
+  if (publicToggle) {
+    const publicNav = document.getElementById("publicNav");
+    publicToggle.setAttribute("aria-controls", publicNav.id);
+    publicToggle.setAttribute("aria-expanded", "false");
+    publicToggle.addEventListener("click", () => {
+      const open = publicNav.classList.toggle("open");
+      publicToggle.setAttribute("aria-expanded", String(open));
+    });
+  }
+
+  document.querySelectorAll("[data-toggle-password]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const field = document.getElementById(button.dataset.togglePassword);
+      const visible = field.type === "password";
+      field.type = visible ? "text" : "password";
+      button.setAttribute("aria-label", visible ? "Ocultar contraseña" : "Mostrar contraseña");
+    });
+  });
+
+  document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
+    function updateLabel() {
+      const light = !document.body.classList.contains("dark");
+      const label = light ? "Activar modo oscuro" : "Activar modo claro";
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
+    button.addEventListener("click", () => {
+      const dark = document.body.classList.toggle("dark");
+      try {
+        localStorage.setItem("ecosoporte-theme", dark ? "dark" : "light");
+      } catch {}
+      updateLabel();
+    });
+    updateLabel();
+  });
+
+  document.querySelectorAll(".flash-wrap .flash").forEach((notice) => {
+    setTimeout(() => notice.remove(), 6500);
+  });
+});
