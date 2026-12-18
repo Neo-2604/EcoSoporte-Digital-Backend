@@ -15,10 +15,14 @@
 .eco nav button:hover,.eco #dialog a:hover{border-color:var(--teal)}
 .eco form{margin:20px 0 8px}
 .eco input{flex:1 1 220px;min-width:0;padding:13px;border-radius:12px;background:var(--bg);color:inherit;border:1px solid var(--line)}
+.eco small{color:var(--muted)}
+.eco :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.eco nav{margin-top:12px}
+@media(max-width:480px){.eco form button{width:100%}.eco nav{gap:6px}.eco nav button{padding:9px}}
 </style>
 <main class="eco">
 <header><h1>Eco<span style="color:var(--teal)">IA</span></h1>
-<a class="btn btn-outline" href="{{ url_for('ticket_new') }}">Crear ticket ↗</a></header>
+<a class="btn btn-light" href="{{ url_for('tickets') }}">Ver tickets</a></header>
 <article>
 <div id="dialog" role="log" aria-live="polite">
 <strong>¿En qué te puedo ayudar?</strong>
@@ -27,7 +31,7 @@
 <nav aria-label="Preguntas rápidas"><button>Mis tickets</button><button>Mi equipo va lento</button><button>No tengo internet</button></nav>
 <form id="ecoForm" action="{{ url_for('ecoia_query') }}" method="post">
 <input aria-label="Pregunta a EcoIA" placeholder="Escribe tu consulta…" maxlength="1200" required autocomplete="off">
-<button class="btn">Enviar ↑</button></form>
+<button class="btn">Enviar</button></form>
 <small>Las consultas técnicas se envían a Ollama por separado. Evita incluir contraseñas o datos personales.</small>
 </article></main>
 <script defer src="{{ url_for('static',filename='js/ecoia.js') }}"></script>

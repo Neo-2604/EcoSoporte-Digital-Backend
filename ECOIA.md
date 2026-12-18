@@ -21,4 +21,6 @@ Si Flask corre en un servidor virtual, usa la dirección privada de Ollama acces
 
     python -m unittest tests.test_ecoia -v
 
-Las pruebas usan SQLite en memoria y simulan Ollama. No se requiere una migración. Si tienes una copia local con cambios propios, usa el parche desde la raíz de la versión base 39be33e, previa revisión con git apply --check EcoIA.patch. Para aplicarlo ejecuta git apply EcoIA.patch. El ZIP completo ya incluye los cambios.
+Las pruebas usan SQLite en memoria y simulan Ollama. No se requiere una migración.
+
+Base Railway---Plus (7347249). Sube los siete archivos con sus carpetas. En Railway configura OLLAMA_URL con una dirección privada accesible desde Flask.
